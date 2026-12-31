@@ -1,0 +1,1 @@
+</section><footer class="px-8 py-5 text-center text-xs text-slate-400">© <?=date('Y')?> Heegan Library · University Digital Library & Examination Management System</footer></main></div><script src="<?=url('assets/js/app.js')?>"></script></body></html>

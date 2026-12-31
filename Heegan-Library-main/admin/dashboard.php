@@ -1,0 +1,9 @@
+<?php require_once __DIR__.'/../includes/bootstrap.php'; require_role(['Admin']); $pageTitle='Admin Dashboard'; $cards=[];
+$cards[]=['Students',db()->query("SELECT COUNT(*) FROM users WHERE role='Student'")->fetchColumn()];
+$cards[]=['Staff',db()->query("SELECT COUNT(*) FROM users WHERE role='Staff'")->fetchColumn()];
+$cards[]=['Books',db()->query("SELECT COUNT(*) FROM books")->fetchColumn()];
+$cards[]=['Examinations',db()->query("SELECT COUNT(*) FROM exams")->fetchColumn()];
+$cards[]=['Pending payments',db()->query("SELECT COUNT(*) FROM payments WHERE status='PENDING_REVIEW'")->fetchColumn()];
+$cards[]=['Approved revenue',db()->query("SELECT COALESCE(SUM(amount),0) FROM payments WHERE status='APPROVED'")->fetchColumn()];
+require __DIR__.'/../includes/header.php'; ?>
+<div class="mb-6"><h1 class="text-2xl font-bold">Hello, <?=e(current_user()['full_name'])?> 👋</h1><p class="text-slate-500">Here is your latest system overview.</p></div><div class="grid sm:grid-cols-2 xl:grid-cols-3 gap-4"><?php foreach($cards as $c): ?><div class="card"><p class="text-sm text-slate-500"><?=e($c[0])?></p><p class="text-3xl font-bold text-navy mt-2"><?=e((string)$c[1])?></p></div><?php endforeach; ?></div><div class="grid md:grid-cols-2 gap-4 mt-6"><div class="card"><h2 class="font-bold mb-3">Quick actions</h2><div class="flex flex-wrap gap-2"><a class="btn" href="<?=url('admin/books.php')?>">Manage books</a><a class="btn btn-secondary" href="<?=url('admin/exams.php')?>">Manage exams</a><a class="btn btn-secondary" href="<?=url('admin/payments.php')?>">Review payments</a></div></div><div class="card"><h2 class="font-bold mb-3">Academic portal</h2><p class="text-sm text-slate-600">Use the navigation to manage learning resources, examination records and account activity. All access is checked on the server.</p></div></div><?php require __DIR__.'/../includes/footer.php'; ?>

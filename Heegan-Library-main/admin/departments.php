@@ -1,0 +1,17 @@
+<?php
+require_once __DIR__.'/../includes/bootstrap.php';require_role(['Admin']);$pageTitle='Departments';$error='';
+if($_SERVER['REQUEST_METHOD']==='POST'){
+ try{$id=(int)($_POST['id']??0);$name=trim($_POST['name']??'');$faculty=(int)($_POST['faculty_id']??0);if(!$name||!$faculty)throw new RuntimeException('Department name and faculty are required.');
+ if(($_POST['action']??'')==='delete'){db()->prepare('DELETE FROM departments WHERE id=?')->execute([$id]);flash('Department deleted if not linked to historical records.');}
+ elseif($id)db()->prepare('UPDATE departments SET name=?,faculty_id=? WHERE id=?')->execute([$name,$faculty,$id]);
+ else db()->prepare('INSERT INTO departments(name,faculty_id) VALUES(?,?)')->execute([$name,$faculty]);
+ flash('Department saved.');redirect('admin/departments.php');
+ }catch(Throwable $e){$error=$e instanceof PDOException?'Department already exists or is linked to records.':$e->getMessage();}
+}
+$fac=db()->query('SELECT id,name FROM faculties ORDER BY name')->fetchAll();$rows=db()->query('SELECT d.*,f.name faculty FROM departments d JOIN faculties f ON f.id=d.faculty_id ORDER BY f.name,d.name')->fetchAll();$edit=(int)($_GET['edit']??0);$editing=null;if($edit){$q=db()->prepare('SELECT * FROM departments WHERE id=?');$q->execute([$edit]);$editing=$q->fetch();}
+require __DIR__.'/../includes/header.php';?>
+<div class="flex justify-between mb-5"><div><h1 class="text-2xl font-bold">Departments</h1><p class="text-sm text-slate-500">Each department belongs to a faculty.</p></div><a class="btn-secondary" href="<?=url('admin/academic.php')?>">Academic structure</a></div>
+<?php if($error): ?><p class="bg-red-50 text-red-700 p-3 rounded-lg mb-4"><?=e($error)?></p><?php endif; ?>
+<form method="post" class="card max-w-2xl mb-5 grid md:grid-cols-2 gap-3"><input type="hidden" name="csrf" value="<?=e(csrf_token())?>"><input type="hidden" name="id" value="<?=(int)($editing['id']??0)?>"><div><label class="label">Department name</label><input class="field" name="name" value="<?=e($editing['name']??'')?>" required></div><div><label class="label">Faculty</label><select class="field" name="faculty_id" required><option value="">Select faculty</option><?php foreach($fac as $v): ?><option value="<?=$v['id']?>" <?=($editing['faculty_id']??'')==$v['id']?'selected':''?>><?=e($v['name'])?></option><?php endforeach; ?></select></div><div class="md:col-span-2 flex gap-2"><button class="btn"><?=$editing?'Update department':'Add department'?></button><?php if($editing): ?><a class="btn-secondary" href="<?=url('admin/departments.php')?>">Cancel</a><?php endif; ?></div></form>
+<div class="card overflow-x-auto"><table class="table"><thead><tr><th>Department</th><th>Faculty</th><th>Actions</th></tr></thead><tbody><?php foreach($rows as $v): ?><tr><td><?=e($v['name'])?></td><td><?=e($v['faculty'])?></td><td><a class="text-blue-700 mr-3" href="<?=url('admin/departments.php?edit='.$v['id'])?>">Edit</a><form method="post" class="inline"><input type="hidden" name="csrf" value="<?=e(csrf_token())?>"><input type="hidden" name="action" value="delete"><input type="hidden" name="id" value="<?=$v['id']?>"><input type="hidden" name="name" value="<?=e($v['name'])?>"><input type="hidden" name="faculty_id" value="<?=$v['faculty_id']?>"><button class="text-red-600" onclick="return confirm('Delete department?')">Delete</button></form></td></tr><?php endforeach; ?></tbody></table></div>
+<?php require __DIR__.'/../includes/footer.php';?>

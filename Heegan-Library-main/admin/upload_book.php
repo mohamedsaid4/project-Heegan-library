@@ -1,0 +1,1 @@
+<?php require_once __DIR__.'/../includes/bootstrap.php';require_role(['Admin','Staff']);redirect(strtolower(current_user()['role']).'/books.php?open=1#book-upload');
